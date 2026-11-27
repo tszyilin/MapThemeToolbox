@@ -313,15 +313,16 @@ class ConnectionPanel(QWidget):
         return [l for l in QgsProject.instance().mapLayers().values()
                 if isinstance(l, QgsVectorLayer) and ".gpkg" in l.source().lower()]
 
-    def _refresh_gpkg_ui(self):
+    def _refresh_gpkg_ui(self, select_id=None):
         layers  = self._gpkg_layers(); has_gpkg = bool(layers)
         self._no_gpkg_label.setVisible(not has_gpkg); self._gpkg_select.setVisible(has_gpkg)
         if has_gpkg:
             self._layer_combo.blockSignals(True); self._layer_combo.clear()
             for l in layers: self._layer_combo.addItem(l.name(), l.id())
-            if self._conn.layer_id:
+            target_id = select_id or self._conn.layer_id
+            if target_id:
                 for i in range(self._layer_combo.count()):
-                    if self._layer_combo.itemData(i) == self._conn.layer_id:
+                    if self._layer_combo.itemData(i) == target_id:
                         self._layer_combo.setCurrentIndex(i); break
             self._layer_combo.blockSignals(False); self._on_layer_changed()
         self._update_connect_btn()
@@ -415,7 +416,7 @@ class ConnectionPanel(QWidget):
         QMessageBox.information(self, "Created",
             f"GeoPackage created and added to project:\n{save_path}\n\n"
             "The layer is empty — click Connect to insert all file rows.")
-        self._refresh_gpkg_ui()
+        self._refresh_gpkg_ui(select_id=new_layer.id())
 
     def _on_connect(self):
         if not self._file_rows:
