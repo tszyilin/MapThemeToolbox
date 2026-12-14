@@ -187,9 +187,6 @@ class MapThemeToolbox:
         self._autosave.register_callback(self._on_autosave_changed)
         self._on_autosave_changed()
 
-        if self._autosave.show_on_start:
-            QTimer.singleShot(800, self.run_autosave)
-
     def unload(self):
         try:
             self.iface.layoutDesignerOpened.disconnect(self._on_layout_designer_opened)

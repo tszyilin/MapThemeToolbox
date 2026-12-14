@@ -49,12 +49,6 @@ class AutoSaveDialog(QDialog):
         preset_row.addStretch()
         layout.addLayout(preset_row)
 
-        self._chk_startup = QCheckBox("Show this dialog when QGIS starts")
-        self._chk_startup.setChecked(manager.show_on_start)
-        self._chk_startup.setToolTip(
-            "When ticked, this dialog opens automatically every time QGIS loads.")
-        layout.addWidget(self._chk_startup)
-
         self._lbl_status = QLabel()
         self._lbl_status.setWordWrap(True)
         self._lbl_status.setMinimumHeight(56)
@@ -111,7 +105,6 @@ class AutoSaveDialog(QDialog):
         self._mgr.apply(
             enabled=self._chk.isChecked(),
             interval=self._spin.value(),
-            show_on_start=self._chk_startup.isChecked()
         )
         self._update_status()
 
