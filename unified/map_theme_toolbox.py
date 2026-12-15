@@ -9,6 +9,7 @@ Toolbar buttons:
   5. Sync Setup                (icon_sync.png)
   6. Quick Sync                (icon_sync_on/off)
   7. Auto-Save                 (clock icon)
+  8. Reload Project from Disk  (orange circular-arrow icon)
 Layout designer atlas toolbar:
   Export Selected Atlas Pages, Quick Sync
 """
@@ -93,7 +94,7 @@ class MapThemeToolbox:
         p.end()
         return QIcon(pix)
 
-    def _make_refresh_icon(self):
+    def _make_refresh_icon(self, color="#2980b9"):
         SIZE = 20
         pix  = QPixmap(SIZE, SIZE)
         pix.fill(Transparent)
@@ -101,7 +102,7 @@ class MapThemeToolbox:
         p = QPainter(pix)
         p.setRenderHint(Antialiasing)
 
-        col = QColor("#2980b9")
+        col = QColor(color)
         cx = cy = SIZE / 2.0
         r  = SIZE / 2.0 - 3.0
 
@@ -186,6 +187,17 @@ class MapThemeToolbox:
 
         self._autosave.register_callback(self._on_autosave_changed)
         self._on_autosave_changed()
+
+        reload_act = QAction(self._make_refresh_icon("#e67e22"), "Reload Project from Disk",
+                             self.iface.mainWindow())
+        reload_act.setToolTip(
+            "Re-open the saved .qgz/.qgs from disk\n"
+            "(picks up changes made to the file outside QGIS)"
+        )
+        reload_act.triggered.connect(self.run_reload_project)
+        self.toolbar.addAction(reload_act)
+        self.iface.addPluginToMenu(MENU, reload_act)
+        self.actions.append(reload_act)
 
     def unload(self):
         try:
@@ -512,6 +524,25 @@ class MapThemeToolbox:
     def run_repair(self):
         from .dialog_repair_layers import RepairLayersDialog
         RepairLayersDialog(parent=self.iface.mainWindow()).exec()
+
+    def run_reload_project(self):
+        project = QgsProject.instance()
+        path = project.fileName()
+        if not path or not os.path.exists(path):
+            QMessageBox.information(self.iface.mainWindow(), "Reload Project",
+                                    "This project has not been saved to a file yet.")
+            return
+        if project.isDirty():
+            reply = QMessageBox.question(
+                self.iface.mainWindow(), "Reload Project",
+                "QGIS has unsaved changes in this project.\n\n"
+                "Discard them and reload the file from disk?",
+                Button_Yes | Button_No, Button_No
+            )
+            if reply != Button_Yes: return
+        # Clear the dirty flag so QGIS doesn't ask to save before re-opening
+        project.setDirty(False)
+        self.iface.addProject(path)
 
     def run_refresh_sources(self):
         canvas = self.iface.mapCanvas()
