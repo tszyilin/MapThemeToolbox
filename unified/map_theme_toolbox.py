@@ -540,9 +540,17 @@ class MapThemeToolbox:
                 Button_Yes | Button_No, Button_No
             )
             if reply != Button_Yes: return
-        # Clear the dirty flag so QGIS doesn't ask to save before re-opening
-        project.setDirty(False)
-        self.iface.addProject(path)
+        if getattr(self, "_reloading", False): return
+        self._reloading = True
+        # Re-open once this click has fully returned: closing the project from
+        # inside the action's own slot crashed QGIS (heap corruption).
+        def _do_reload():
+            try:
+                project.setDirty(False)   # no "save changes?" prompt
+                self.iface.addProject(path)
+            finally:
+                self._reloading = False
+        QTimer.singleShot(0, _do_reload)
 
     def run_refresh_sources(self):
         canvas = self.iface.mapCanvas()
